@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "123",
+  "name": "Remember Me",
+  "version": "1.0.0",
+  "description": "See when you last visited a domain and flag sites you've reviewed.",
+  "permissions": ["history", "storage", "webNavigation"],
+  "incognito": "not_allowed",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Remember Me",
+    "default_popup": "popup.html"
+  }
+}

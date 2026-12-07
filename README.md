@@ -1,0 +1,51 @@
+# Remember Me
+
+Remember Me is a Chrome extension that shows whether you opened a domain before. It records visits automatically. Open the popup to see the previous visit's date and time in your local time zone.
+
+## Install
+
+Use Chrome 123 or later.
+
+1. Download the repository from **Code** → **Download ZIP**.
+2. Extract the ZIP file.
+3. Open `chrome://extensions` in Chrome.
+4. Turn on **Developer mode**.
+5. Click **Load unpacked**.
+6. Select the extracted folder that contains `manifest.json`.
+7. Open Chrome's **Extensions** menu.
+8. Pin **Remember Me**.
+
+## Read the toolbar badge
+
+```mermaid
+flowchart TD
+    A["Open a website"] --> B{"Did you flag this domain?"}
+    B -->|Yes| C["FLAG"]
+    B -->|No| D{"Is there a previous visit?"}
+    D -->|Yes| E["SEEN"]
+    D -->|No| F["No badge"]
+```
+
+- **SEEN** means the extension found a previous visit. Click the extension to see when.
+- **FLAG** means you marked the domain as reviewed. Click **Flag as reviewed** to add the flag. Click **Remove review flag** to clear it. The popup shows the time you added the flag.
+
+## What counts as a visit
+
+- `example.com` and `www.example.com` share a record. Other subdomains have separate records.
+- The extension ignores the path, query string, port, and HTTP or HTTPS scheme when it matches a domain.
+- Refreshing or opening another page on the same domain in one tab keeps the current visit. Returning from another domain or opening the domain in a new tab starts a new visit.
+- When the extension first records a domain, it checks for earlier visits that Chrome still has in its history. If it finds none, the popup shows **First recorded visit**.
+
+## Data and permissions
+
+| Permission | Use |
+| --- | --- |
+| `history` | Find visits from before installation in Chrome history. |
+| `webNavigation` | Detect when a tab opens an HTTP or HTTPS page. |
+| `storage` | Store domain names, visit times, and review flags in this Chrome profile. |
+
+The extension sends no data to a server. It is disabled in Incognito. To delete its records, remove the extension from Chrome. Clearing Chrome history leaves the extension's records in place.
+
+## License
+
+[MIT](LICENSE)

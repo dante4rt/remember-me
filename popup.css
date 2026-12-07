@@ -1,0 +1,137 @@
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f8f8f0, #1b221f);
+  --ink: light-dark(#172820, #f3f5ed);
+  --muted: light-dark(#4c6055, #b9c7bd);
+  --accent: light-dark(#225746, #a6e1c1);
+  --on-accent: light-dark(#fff, #16251d);
+  --line: light-dark(#c8d1c5, #43554b);
+  background: var(--paper);
+  color: var(--ink);
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  width: 360px;
+  max-width: 100%;
+}
+
+main {
+  border-top: 4px solid var(--accent);
+  min-height: 118px;
+  padding: 16px 18px 18px;
+}
+
+header {
+  align-items: baseline;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12px;
+  font-weight: 600;
+  gap: 3px 12px;
+  justify-content: space-between;
+}
+
+#domain {
+  color: var(--accent);
+  font-family: ui-monospace, monospace;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+section {
+  margin: 18px 0 16px;
+}
+
+h1 {
+  font-size: 27px;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  margin: 0;
+}
+
+p {
+  color: var(--muted);
+  margin: 7px 0 0;
+}
+
+dl {
+  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  margin: 0;
+  padding: 3px 0;
+}
+
+dl div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  justify-content: space-between;
+  padding: 7px 0;
+}
+
+dt {
+  color: var(--muted);
+}
+
+dd {
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+footer {
+  margin-top: 14px;
+}
+
+button {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  color: var(--on-accent);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 8px 12px;
+  width: 100%;
+}
+
+button[data-reviewed] {
+  background: var(--paper);
+  color: var(--accent);
+}
+
+@media (hover: hover) {
+  button:hover:not([aria-disabled="true"]) {
+    text-decoration: underline;
+  }
+}
+
+button:active:not([aria-disabled="true"]) {
+  opacity: 0.8;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+button[aria-disabled="true"] {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.visually-hidden {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
