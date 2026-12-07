@@ -56,6 +56,11 @@ h1 {
   margin: 0;
 }
 
+h2 {
+  font-size: 14px;
+  margin: 0 0 5px;
+}
+
 p {
   color: var(--muted);
   margin: 7px 0 0;
@@ -85,8 +90,60 @@ dd {
   margin: 0;
 }
 
-footer {
+#actions {
   margin-top: 14px;
+}
+
+.title-list {
+  border: 0;
+  padding: 0;
+}
+
+.title-list div {
+  display: block;
+  padding: 4px 0;
+}
+
+.title-list dd {
+  overflow-wrap: anywhere;
+}
+
+#note-form {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  min-width: 0;
+  padding-top: 12px;
+}
+
+label {
+  font-weight: 600;
+}
+
+textarea {
+  background: var(--paper);
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: var(--ink);
+  font: inherit;
+  padding: 8px;
+  resize: vertical;
+  width: 100%;
+}
+
+#save-note {
+  justify-self: start;
+  width: auto;
+}
+
+#note-feedback {
+  margin: 0;
+}
+
+#note-feedback:empty {
+  position: absolute;
 }
 
 button {
@@ -102,7 +159,8 @@ button {
   width: 100%;
 }
 
-button[data-reviewed] {
+button[data-reviewed],
+#save-note {
   background: var(--paper);
   color: var(--accent);
 }
@@ -117,7 +175,8 @@ button:active:not([aria-disabled="true"]) {
   opacity: 0.8;
 }
 
-button:focus-visible {
+button:focus-visible,
+textarea:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }

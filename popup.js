@@ -1,5 +1,7 @@
 const get = (id) => document.getElementById(id);
 const reviewButton = get("review");
+const noteInput = get("note");
+const saveButton = get("save-note");
 const formatter = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
   timeStyle: "medium"
@@ -31,12 +33,20 @@ function render(visit) {
   get("status").textContent = seen ? "Visited before" : "First recorded visit";
   get("domain").textContent = visit.domain;
   get("domain").hidden = false;
+  get("count").textContent = visit.visitCount.toLocaleString();
 
   get("previous-row").hidden = !seen;
   get("reviewed-row").hidden = !reviewed;
   if (seen) showTime("previous", visit.previousAt);
   if (reviewed) showTime("reviewed", visit.reviewedAt);
   showTime("current", visit.openedAt);
+
+  const changed = Boolean(visit.previousTitle && visit.currentTitle && visit.previousTitle !== visit.currentTitle);
+  get("titles").hidden = !visit.currentTitle;
+  get("title-status").textContent = changed ? "Title changed" : "Page title";
+  get("previous-title-row").hidden = !changed;
+  get("previous-title").textContent = visit.previousTitle;
+  get("current-title").textContent = visit.currentTitle;
 
   reviewButton.textContent = reviewed ? "Remove review flag" : "Flag as reviewed";
   reviewButton.toggleAttribute("data-reviewed", reviewed);
@@ -73,11 +83,32 @@ reviewButton.addEventListener("click", async () => {
   }
 });
 
+get("note-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (saveButton.getAttribute("aria-disabled") === "true") return;
+  saveButton.setAttribute("aria-disabled", "true");
+  const feedback = get("note-feedback");
+  const note = noteInput.value;
+  feedback.textContent = "";
+
+  try {
+    const visit = await request({ type: "note", domain: currentVisit.domain, note });
+    if (noteInput.value === note) noteInput.value = visit.note;
+    feedback.textContent = visit.note ? "Note saved." : "Note cleared.";
+  } catch {
+    feedback.textContent = "Could not save the note. Try again.";
+  } finally {
+    saveButton.removeAttribute("aria-disabled");
+  }
+});
+
 async function start() {
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     activeTabId = tab?.id;
-    render(activeTabId == null ? null : await request({ type: "inspect" }));
+    const visit = activeTabId == null ? null : await request({ type: "inspect" });
+    render(visit);
+    if (visit) noteInput.value = visit.note;
   } catch {
     showMessage("Could not check this site", "Reopen the popup to try again.");
   }

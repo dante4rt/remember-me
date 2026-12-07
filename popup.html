@@ -18,6 +18,10 @@
         <p id="message" hidden></p>
       </section>
       <dl id="details" hidden>
+        <div>
+          <dt>Recorded visits</dt>
+          <dd id="count"></dd>
+        </div>
         <div id="previous-row">
           <dt>Previous visit</dt>
           <dd><time id="previous"></time></dd>
@@ -31,10 +35,29 @@
           <dd><time id="reviewed"></time></dd>
         </div>
       </dl>
-      <footer id="actions" hidden>
+      <section id="titles" aria-labelledby="title-status" hidden>
+        <h2 id="title-status"></h2>
+        <dl class="title-list">
+          <div id="previous-title-row">
+            <dt>Previous visit title</dt>
+            <dd id="previous-title"></dd>
+          </div>
+          <div>
+            <dt>Current visit title</dt>
+            <dd id="current-title"></dd>
+          </div>
+        </dl>
+      </section>
+      <div id="actions" hidden>
         <button id="review" type="button">Flag as reviewed</button>
         <p id="feedback" class="visually-hidden" role="status"></p>
-      </footer>
+        <form id="note-form">
+          <label for="note">Private note</label>
+          <textarea id="note" rows="2" maxlength="500"></textarea>
+          <button id="save-note" type="submit">Save note</button>
+          <p id="note-feedback" role="status"></p>
+        </form>
+      </div>
     </main>
   </body>
 </html>

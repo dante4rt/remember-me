@@ -1,4 +1,7 @@
 const INSTALL_TIME = "installedAt";
+const DOMAIN_SCHEMA_VERSION = 2;
+const NOTE_LIMIT = 500;
+const TITLE_LIMIT = 300;
 const domainKey = (domain) => `domain:${domain}`;
 const tabKey = (tabId) => `tab:${tabId}`;
 
@@ -65,7 +68,7 @@ async function updateBadge(tabId, visit, reviewedAt) {
   }
 }
 
-async function openDomain(tabId, domain, now) {
+async function openDomain(tabId, domain, documentId, now) {
   const tabStorageKey = tabKey(tabId);
   if (!domain) {
     await chrome.storage.session.remove(tabStorageKey);
@@ -78,34 +81,94 @@ async function openDomain(tabId, domain, now) {
   const { [tabStorageKey]: current } = await chrome.storage.session.get(tabStorageKey);
   if (current?.domain === domain && record) {
     await updateBadge(tabId, current, record.reviewedAt);
-    return { ...current, reviewedAt: record.reviewedAt };
+    return describeVisit(current, record);
   }
 
   const previousAt = record
     ? record.lastOpenedAt
     : await findOlderVisit(domain, await installTime(now));
 
-  const visit = { domain, openedAt: now, previousAt };
-  const reviewedAt = record?.reviewedAt ?? null;
+  const visitCount = (record?.visitCount ?? 0) + 1;
+  const visit = {
+    domain,
+    documentId,
+    openedAt: now,
+    previousAt,
+    previousTitle: record?.lastTitle ?? null,
+    currentTitle: null,
+    visitNumber: visitCount
+  };
+  const next = {
+    schemaVersion: DOMAIN_SCHEMA_VERSION,
+    firstRecordedAt: record?.firstRecordedAt ?? now,
+    lastOpenedAt: now,
+    lastTitle: null,
+    visitCount,
+    reviewedAt: record?.reviewedAt ?? null,
+    note: record?.note ?? ""
+  };
 
-  await chrome.storage.local.set({
-    [key]: { lastOpenedAt: now, reviewedAt }
-  });
+  await chrome.storage.local.set({ [key]: next });
   await chrome.storage.session.set({ [tabStorageKey]: visit });
-  await updateBadge(tabId, visit, reviewedAt);
-  return { ...visit, reviewedAt };
+  await updateBadge(tabId, visit, next.reviewedAt);
+  return describeVisit(visit, next);
+}
+
+function describeVisit(visit, record) {
+  return { ...visit, visitCount: record.visitCount, reviewedAt: record.reviewedAt, note: record.note };
+}
+
+function getMainFrame(tabId) {
+  return chrome.webNavigation.getFrame({ tabId, frameId: 0 }).catch(() => null);
+}
+
+async function captureTitle(tabId, documentId) {
+  const sessionKey = tabKey(tabId);
+  const { [sessionKey]: visit } = await chrome.storage.session.get(sessionKey);
+  if (!visit || visit.documentId !== documentId) return;
+
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  const frame = await getMainFrame(tabId);
+  if (!tab || frame?.documentId !== documentId || tab.url !== frame.url) return;
+
+  const title = tab.title?.trim();
+  if (!title || title === tab.url || title === tab.url.replace(/^https?:\/\//, "")) return;
+  const currentTitle = title.slice(0, TITLE_LIMIT);
+  if (currentTitle === visit.currentTitle) return;
+
+  const key = domainKey(visit.domain);
+  const { [key]: record } = await chrome.storage.local.get(key);
+  if (record?.visitCount === visit.visitNumber) {
+    await chrome.storage.local.set({ [key]: { ...record, lastTitle: currentTitle } });
+  }
+  await chrome.storage.session.set({ [sessionKey]: { ...visit, currentTitle } });
+  return currentTitle;
 }
 
 async function inspectTab(tabId) {
-  const frame = await chrome.webNavigation.getFrame({ tabId, frameId: 0 }).catch(() => null);
-  return openDomain(tabId, domainOf(frame?.url), Date.now());
+  const frame = await getMainFrame(tabId);
+  const visit = await openDomain(tabId, domainOf(frame?.url), frame?.documentId, Date.now());
+  if (!visit || visit.currentTitle) return visit;
+
+  // A tab already open when the extension was installed has no completion event.
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  if (tab?.status !== "complete") return visit;
+  const title = await captureTitle(tabId, frame.documentId);
+  return title ? { ...visit, currentTitle: title } : visit;
 }
 
-async function setReviewed(visit, reviewed) {
+async function updateDomain(visit, message) {
   const key = domainKey(visit.domain);
   const { [key]: record } = await chrome.storage.local.get(key);
-  const reviewedAt = reviewed ? (record.reviewedAt ?? Date.now()) : null;
-  await chrome.storage.local.set({ [key]: { ...record, reviewedAt } });
+  if (message.type === "note") {
+    const next = { ...record, note: message.note.trim() };
+    await chrome.storage.local.set({ [key]: next });
+    return describeVisit(visit, next);
+  }
+
+  const reviewedAt = message.reviewed ? (record.reviewedAt ?? Date.now()) : null;
+  const next = { ...record, reviewedAt };
+  await chrome.storage.local.set({ [key]: next });
 
   const tabVisits = await chrome.storage.session.get(null);
   await Promise.all(Object.entries(tabVisits).map(async ([key, current]) => {
@@ -114,15 +177,29 @@ async function setReviewed(visit, reviewed) {
     }
   }));
 
-  return { ...visit, reviewedAt };
+  return describeVisit(visit, next);
 }
 
 chrome.runtime.onInstalled.addListener(() => enqueue(() => installTime()));
 
-chrome.webNavigation.onCommitted.addListener(({ tabId, frameId, documentLifecycle, url }) => {
+chrome.webNavigation.onCommitted.addListener(({ tabId, frameId, documentLifecycle, url, documentId }) => {
   if (frameId !== 0 || documentLifecycle !== "active" || tabId < 0) return;
   const now = Date.now();
-  enqueue(() => openDomain(tabId, domainOf(url), now));
+  enqueue(() => openDomain(tabId, domainOf(url), documentId, now));
+});
+
+chrome.webNavigation.onCompleted.addListener(({ tabId, frameId, documentLifecycle, documentId }) => {
+  if (frameId === 0 && documentLifecycle === "active" && tabId >= 0) {
+    enqueue(() => captureTitle(tabId, documentId));
+  }
+});
+
+chrome.tabs.onUpdated.addListener((tabId, change) => {
+  if (change.title == null && change.status !== "complete") return;
+  enqueue(async () => {
+    const frame = await getMainFrame(tabId);
+    if (frame) await captureTitle(tabId, frame.documentId);
+  });
 });
 
 chrome.tabs.onReplaced.addListener((tabId) => enqueue(() => inspectTab(tabId)));
@@ -132,13 +209,14 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.url !== chrome.runtime.getURL("popup.html")) return;
-  if (!["inspect", "review"].includes(message?.type) || !Number.isInteger(message.tabId)) return;
+  if (!["inspect", "review", "note"].includes(message?.type) || !Number.isInteger(message.tabId)) return;
+  if (message.type === "note" && (typeof message.note !== "string" || message.note.length > NOTE_LIMIT)) return;
 
   enqueue(async () => {
     const visit = await inspectTab(message.tabId);
     if (message.type === "inspect") return visit;
     if (visit?.domain !== message.domain) throw new Error("The active page changed.");
-    return setReviewed(visit, message.reviewed);
+    return updateDomain(visit, message);
   }).then(
     (visit) => respond({ visit }),
     () => respond({ error: true })

@@ -29,6 +29,12 @@ flowchart TD
 - **SEEN** means the extension found a previous visit. Click the extension to see when.
 - **FLAG** means you marked the domain as reviewed. Click **Flag as reviewed** to add the flag. Click **Remove review flag** to clear it. The popup shows the time you added the flag.
 
+## Use the popup
+
+- **Recorded visits** counts visits from version 1.1 onward. Earlier visits can still appear as **Previous visit**.
+- **Title changed** shows both titles when the pages that started your current and previous visits have different titles. A title change is a clue that the page changed.
+- Enter a **Private note** and click **Save note**. To remove it, clear the field and click **Save note**. Changing the review flag leaves the note in place.
+
 ## What counts as a visit
 
 - `example.com` and `www.example.com` share a record. Other subdomains have separate records.
@@ -42,7 +48,8 @@ flowchart TD
 | --- | --- |
 | `history` | Find visits from before installation in Chrome history. |
 | `webNavigation` | Detect when a tab opens an HTTP or HTTPS page. |
-| `storage` | Store domain names, visit times, and review flags in this Chrome profile. |
+| `tabs` | Read page titles for the title comparison. |
+| `storage` | Store domain names, visit times, counts, titles, flags, and notes in this Chrome profile. |
 
 The extension sends no data to a server. It is disabled in Incognito. To delete its records, remove the extension from Chrome. Clearing Chrome history leaves the extension's records in place.
 
