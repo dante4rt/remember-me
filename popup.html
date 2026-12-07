@@ -9,24 +9,22 @@
   </head>
   <body>
     <main>
-      <header>
-        <span>Remember Me</span>
-        <span id="domain" hidden></span>
-      </header>
-      <section aria-live="polite" aria-atomic="true">
+      <header>Remember Me</header>
+      <section class="identity" aria-live="polite" aria-atomic="true">
         <h1 id="status">Checking this tab…</h1>
+        <p id="domain" hidden></p>
         <p id="message" hidden></p>
       </section>
       <dl id="details" hidden>
-        <div>
-          <dt>Recorded visits</dt>
-          <dd id="count"></dd>
-        </div>
         <div id="previous-row">
           <dt>Previous visit</dt>
           <dd><time id="previous"></time></dd>
         </div>
-        <div>
+        <div class="count-row">
+          <dt>Recorded visits</dt>
+          <dd id="count"></dd>
+        </div>
+        <div class="current-row">
           <dt>Current visit</dt>
           <dd><time id="current"></time></dd>
         </div>
@@ -54,8 +52,10 @@
         <form id="note-form">
           <label for="note">Private note</label>
           <textarea id="note" rows="2" maxlength="500"></textarea>
-          <button id="save-note" type="submit">Save note</button>
-          <p id="note-feedback" role="status"></p>
+          <div class="note-actions">
+            <button id="save-note" type="submit">Save note</button>
+            <p id="note-feedback" role="status"></p>
+          </div>
         </form>
       </div>
     </main>

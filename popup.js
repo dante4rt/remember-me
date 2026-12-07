@@ -31,6 +31,7 @@ function render(visit) {
   const seen = visit.previousAt != null;
   const reviewed = visit.reviewedAt != null;
   get("status").textContent = seen ? "Visited before" : "First recorded visit";
+  get("status").dataset.visit = seen ? "seen" : "first";
   get("domain").textContent = visit.domain;
   get("domain").hidden = false;
   get("count").textContent = visit.visitCount.toLocaleString();
