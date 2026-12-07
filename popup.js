@@ -2,6 +2,8 @@ const get = (id) => document.getElementById(id);
 const reviewButton = get("review");
 const noteInput = get("note");
 const saveButton = get("save-note");
+const saveLabel = get("save-label");
+const noteFeedback = get("note-feedback");
 const formatter = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
   timeStyle: "medium"
@@ -9,6 +11,8 @@ const formatter = new Intl.DateTimeFormat("en", {
 
 let currentVisit;
 let activeTabId;
+let savedNote = "";
+let savingNote = false;
 
 function showTime(id, timestamp) {
   get(id).dateTime = new Date(timestamp).toISOString();
@@ -18,7 +22,6 @@ function showTime(id, timestamp) {
 function showMessage(status, message) {
   get("status").textContent = status;
   get("message").textContent = message;
-  get("message").hidden = false;
 }
 
 function render(visit) {
@@ -33,7 +36,7 @@ function render(visit) {
   get("status").textContent = seen ? "Visited before" : "First recorded visit";
   get("status").dataset.visit = seen ? "seen" : "first";
   get("domain").textContent = visit.domain;
-  get("domain").hidden = false;
+  get("domain-row").hidden = false;
   get("count").textContent = visit.visitCount.toLocaleString();
 
   get("previous-row").hidden = !seen;
@@ -43,16 +46,22 @@ function render(visit) {
   showTime("current", visit.openedAt);
 
   const changed = Boolean(visit.previousTitle && visit.currentTitle && visit.previousTitle !== visit.currentTitle);
-  get("titles").hidden = !visit.currentTitle;
+  const titles = get("titles");
+  titles.hidden = !visit.currentTitle;
+  titles.toggleAttribute("data-changed", changed);
   get("title-status").textContent = changed ? "Title changed" : "Page title";
-  get("previous-title-row").hidden = !changed;
+  get("page-title").hidden = changed;
+  get("page-title").textContent = visit.currentTitle;
+  get("title-comparison").hidden = !changed;
   get("previous-title").textContent = visit.previousTitle;
   get("current-title").textContent = visit.currentTitle;
 
-  reviewButton.textContent = reviewed ? "Remove review flag" : "Flag as reviewed";
+  const reviewLabel = reviewed ? "Remove review flag" : "Flag as reviewed";
+  reviewButton.setAttribute("aria-label", reviewLabel);
+  reviewButton.title = reviewLabel;
   reviewButton.toggleAttribute("data-reviewed", reviewed);
-  get("details").hidden = false;
-  get("actions").hidden = false;
+  get("visit-panel").hidden = false;
+  get("note-form").hidden = false;
 }
 
 async function request(message) {
@@ -84,22 +93,47 @@ reviewButton.addEventListener("click", async () => {
   }
 });
 
+function updateNoteButton() {
+  const draft = noteInput.value.trim();
+  const unchanged = draft === savedNote;
+  const disabled = !savingNote && unchanged;
+  if (disabled && document.activeElement === saveButton) noteInput.focus();
+  saveButton.disabled = disabled;
+  if (savingNote) {
+    saveButton.setAttribute("aria-disabled", "true");
+    saveLabel.textContent = "Saving…";
+  } else {
+    saveButton.removeAttribute("aria-disabled");
+    const clearing = !draft && Boolean(savedNote);
+    saveButton.toggleAttribute("data-clearing", clearing);
+    saveLabel.textContent = clearing ? "Clear note" : "Save note";
+  }
+}
+
+noteInput.addEventListener("input", () => {
+  noteFeedback.textContent = "";
+  updateNoteButton();
+});
+
 get("note-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (saveButton.getAttribute("aria-disabled") === "true") return;
-  saveButton.setAttribute("aria-disabled", "true");
-  const feedback = get("note-feedback");
-  const note = noteInput.value;
-  feedback.textContent = "";
-
+  const draft = noteInput.value.trim();
+  if (savingNote || draft === savedNote || !currentVisit) return;
+  savingNote = true;
+  updateNoteButton();
+  noteFeedback.textContent = "";
   try {
-    const visit = await request({ type: "note", domain: currentVisit.domain, note });
-    if (noteInput.value === note) noteInput.value = visit.note;
-    feedback.textContent = visit.note ? "Note saved." : "Note cleared.";
+    const visit = await request({ type: "note", domain: currentVisit.domain, note: draft });
+    savedNote = visit.note;
+    if (noteInput.value.trim() === draft) {
+      noteInput.value = savedNote;
+      noteFeedback.textContent = savedNote ? "Note saved." : "Note cleared.";
+    }
   } catch {
-    feedback.textContent = "Could not save the note. Try again.";
+    noteFeedback.textContent = "Could not save the note. Try again or reopen the popup.";
   } finally {
-    saveButton.removeAttribute("aria-disabled");
+    savingNote = false;
+    updateNoteButton();
   }
 });
 
@@ -108,8 +142,10 @@ async function start() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     activeTabId = tab?.id;
     const visit = activeTabId == null ? null : await request({ type: "inspect" });
+    savedNote = visit?.note ?? "";
+    noteInput.value = savedNote;
+    updateNoteButton();
     render(visit);
-    if (visit) noteInput.value = visit.note;
   } catch {
     showMessage("Could not check this site", "Reopen the popup to try again.");
   }

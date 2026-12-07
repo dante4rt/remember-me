@@ -56,3 +56,5 @@ The extension sends no data to a server. It is disabled in Incognito. To delete 
 ## License
 
 [MIT](LICENSE)
+
+The popup uses [Solar Linear icons](https://icon-sets.iconify.design/solar/) by 480 Design under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The popup embeds the icons at 16 px.

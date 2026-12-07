@@ -9,55 +9,77 @@
   </head>
   <body>
     <main>
-      <header>Remember Me</header>
-      <section class="identity" aria-live="polite" aria-atomic="true">
-        <h1 id="status">Checking this tab…</h1>
-        <p id="domain" hidden></p>
-        <p id="message" hidden></p>
-      </section>
-      <dl id="details" hidden>
-        <div id="previous-row">
-          <dt>Previous visit</dt>
-          <dd><time id="previous"></time></dd>
+      <header class="identity">
+        <div class="masthead" aria-live="polite" aria-atomic="true">
+          <span class="app-name">Remember Me</span>
+          <h1 id="status">Checking this tab…</h1>
         </div>
-        <div class="count-row">
-          <dt>Recorded visits</dt>
-          <dd id="count"></dd>
+        <div class="domain-row" id="domain-row" hidden>
+          <p id="domain"></p>
+          <button id="review" type="button" aria-label="Flag as reviewed" title="Flag as reviewed">
+            <svg class="action-icon" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24">
+              <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" d="M5 22V14M5 14V4M5 14L7.47067 13.5059C9.1212 13.1758 10.8321 13.3328 12.3949 13.958C14.0885 14.6354 15.9524 14.7619 17.722 14.3195L17.9364 14.2659C18.5615 14.1096 19 13.548 19 12.9037V5.53669C19 4.75613 18.2665 4.18339 17.5092 4.3727C15.878 4.78051 14.1597 4.66389 12.5986 4.03943L12.3949 3.95797C10.8321 3.33284 9.1212 3.17576 7.47067 3.50587L5 4M5 4V2"/>
+            </svg>
+          </button>
         </div>
-        <div class="current-row">
-          <dt>Current visit</dt>
-          <dd><time id="current"></time></dd>
-        </div>
-        <div id="reviewed-row">
-          <dt>Flagged</dt>
-          <dd><time id="reviewed"></time></dd>
-        </div>
-      </dl>
-      <section id="titles" aria-labelledby="title-status" hidden>
-        <h2 id="title-status"></h2>
-        <dl class="title-list">
-          <div id="previous-title-row">
-            <dt>Previous visit title</dt>
-            <dd id="previous-title"></dd>
+        <p id="feedback" class="visually-hidden" role="status"></p>
+        <p id="message" role="status"></p>
+      </header>
+      <div id="visit-panel" hidden>
+        <dl id="details">
+          <div id="previous-row">
+            <dt>Previous visit</dt>
+            <dd><time id="previous"></time></dd>
+          </div>
+          <div class="current-row">
+            <dt>Current visit</dt>
+            <dd><time id="current"></time></dd>
           </div>
           <div>
-            <dt>Current visit title</dt>
-            <dd id="current-title"></dd>
+            <dt>Recorded visits</dt>
+            <dd id="count"></dd>
+          </div>
+          <div id="reviewed-row">
+            <dt>Flagged</dt>
+            <dd><time id="reviewed"></time></dd>
           </div>
         </dl>
-      </section>
-      <div id="actions" hidden>
-        <button id="review" type="button">Flag as reviewed</button>
-        <p id="feedback" class="visually-hidden" role="status"></p>
-        <form id="note-form">
-          <label for="note">Private note</label>
-          <textarea id="note" rows="2" maxlength="500"></textarea>
-          <div class="note-actions">
-            <button id="save-note" type="submit">Save note</button>
-            <p id="note-feedback" role="status"></p>
-          </div>
-        </form>
+        <section id="titles" aria-labelledby="title-status" hidden>
+          <h2 id="title-status"></h2>
+          <p id="page-title"></p>
+          <dl class="title-list" id="title-comparison" hidden>
+            <div>
+              <dt>Previous</dt>
+              <dd id="previous-title"></dd>
+            </div>
+            <div>
+              <dt>Current</dt>
+              <dd id="current-title"></dd>
+            </div>
+          </dl>
+        </section>
       </div>
+      <form id="note-form" hidden>
+        <label for="note">Private note</label>
+        <textarea id="note" name="note" rows="2" maxlength="500"></textarea>
+        <div class="note-actions">
+          <button id="save-note" type="submit" disabled>
+            <span class="action-icons" aria-hidden="true">
+              <svg class="action-icon save-icon" focusable="false" width="16" height="16" viewBox="0 0 24 24">
+                <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5">
+                  <path d="M12 22C7.28595 22 4.92893 22 3.46447 20.5355C2 19.0711 2 16.714 2 12C2 7.28595 2 4.92893 3.46447 3.46447C4.92893 2 7.28595 2 12 2C12.3415 2 12.5122 2 12.6858 2.01515C13.4951 2.08581 14.2874 2.414 14.9097 2.93631C15.0431 3.04835 15.1668 3.17206 15.4142 3.41944L20.5806 8.58578C20.828 8.83317 20.9516 8.95687 21.0637 9.09034C21.586 9.71257 21.9142 10.5049 21.9848 11.3142C22 11.4878 22 11.6585 22 12C22 16.714 22 19.0711 20.5355 20.5355C19.0711 22 16.714 22 12 22Z"/>
+                  <path d="M17 21.8731V21C17 19.1144 17 18.1716 16.4142 17.5858C15.8284 17 14.8856 17 13 17H11C9.11438 17 8.17157 17 7.58579 17.5858C7 18.1716 7 19.1144 7 21V21.8731M7 8H13"/>
+                </g>
+              </svg>
+              <svg class="action-icon clear-icon" focusable="false" width="16" height="16" viewBox="0 0 24 24">
+                <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" d="M9.1709 4C9.58273 2.83481 10.694 2 12.0002 2C13.3064 2 14.4177 2.83481 14.8295 4M20.5001 6H3.5M18.8332 8.5L18.3732 15.3991C18.1962 18.054 18.1077 19.3815 17.2427 20.1907C16.3777 21 15.0473 21 12.3865 21H11.6132C8.95235 21 7.62195 21 6.75694 20.1907C5.89194 19.3815 5.80344 18.054 5.62646 15.3991L5.1665 8.5M9.5 11L10 16M14.5 11L14 16"/>
+              </svg>
+            </span>
+            <span id="save-label">Save note</span>
+          </button>
+          <p id="note-feedback" role="status"></p>
+        </div>
+      </form>
     </main>
   </body>
 </html>
