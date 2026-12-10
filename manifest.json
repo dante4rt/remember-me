@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "minimum_chrome_version": "123",
   "name": "Remember Me",
-  "version": "1.1.0",
-  "description": "See when you last visited a domain and flag sites you've reviewed.",
+  "version": "1.2.0",
+  "description": "See when you last visited a domain or X profile and flag it as reviewed.",
   "permissions": ["history", "storage", "tabs", "webNavigation"],
   "incognito": "not_allowed",
   "background": {

@@ -1,4 +1,11 @@
 const INSTALL_TIME = "installedAt";
+const X_PROFILE_TRACKING_START = "xProfileTrackingStartedAt";
+const X_HOSTS = new Set(["x.com", "twitter.com", "mobile.twitter.com"]);
+const X_RESERVED_PATHS = new Set([
+  "about", "account", "bookmarks", "compose", "download", "explore", "hashtag",
+  "home", "i", "intent", "jobs", "login", "logout", "messages", "notifications",
+  "oauth", "privacy", "search", "sessions", "settings", "share", "signup", "tos"
+]);
 const DOMAIN_SCHEMA_VERSION = 2;
 const NOTE_LIMIT = 500;
 const TITLE_LIMIT = 300;
@@ -13,31 +20,37 @@ function enqueue(task) {
   return result;
 }
 
-function domainOf(value) {
+function visitTargetOf(value) {
   const url = URL.canParse(value) ? new URL(value) : null;
   if (!url || !["http:", "https:"].includes(url.protocol)) return null;
-  return url.hostname.replace(/^www\./, "").replace(/\.$/, "");
+  const host = url.hostname.replace(/^www\./, "").replace(/\.$/, "");
+  if (X_HOSTS.has(host)) {
+    const handle = url.pathname.match(/^\/([a-z0-9_]{1,15})\/?$/i)?.[1].toLowerCase();
+    if (handle && !X_RESERVED_PATHS.has(handle)) return `x.com/${handle}`;
+  }
+  return host;
 }
 
-async function installTime(fallback = Date.now()) {
-  const { installedAt } = await chrome.storage.local.get(INSTALL_TIME);
-  if (installedAt != null) return installedAt;
+async function trackingStart(key, fallback) {
+  const { [key]: startedAt } = await chrome.storage.local.get(key);
+  if (startedAt != null) return startedAt;
 
-  await chrome.storage.local.set({ [INSTALL_TIME]: fallback });
+  await chrome.storage.local.set({ [key]: fallback });
   return fallback;
 }
 
 async function findOlderVisit(domain, before) {
+  const profileHandle = domain.startsWith("x.com/") ? domain.slice("x.com/".length) : null;
   const matches = await chrome.history.search({
-    text: domain,
+    text: profileHandle ?? domain,
     startTime: 0,
-    endTime: before,
+    ...(profileHandle ? {} : { endTime: before }),
     maxResults: 10000
   });
   let latest = null;
 
   for (const { url, lastVisitTime } of matches) {
-    if (domainOf(url) !== domain) continue;
+    if (visitTargetOf(url) !== domain) continue;
     if (lastVisitTime < before) {
       latest = Math.max(latest ?? 0, lastVisitTime);
       continue;
@@ -84,9 +97,10 @@ async function openDomain(tabId, domain, documentId, now) {
     return describeVisit(current, record);
   }
 
+  const trackingKey = domain.startsWith("x.com/") ? X_PROFILE_TRACKING_START : INSTALL_TIME;
   const previousAt = record
     ? record.lastOpenedAt
-    : await findOlderVisit(domain, await installTime(now));
+    : await findOlderVisit(domain, await trackingStart(trackingKey, now));
 
   const visitCount = (record?.visitCount ?? 0) + 1;
   const visit = {
@@ -129,7 +143,8 @@ async function captureTitle(tabId, documentId) {
 
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   const frame = await getMainFrame(tabId);
-  if (!tab || frame?.documentId !== documentId || tab.url !== frame.url) return;
+  if (!tab || frame?.documentId !== documentId || tab.url !== frame.url ||
+      visitTargetOf(frame.url) !== visit.domain) return;
 
   const title = tab.title?.trim();
   if (!title || title === tab.url || title === tab.url.replace(/^https?:\/\//, "")) return;
@@ -147,7 +162,7 @@ async function captureTitle(tabId, documentId) {
 
 async function inspectTab(tabId) {
   const frame = await getMainFrame(tabId);
-  const visit = await openDomain(tabId, domainOf(frame?.url), frame?.documentId, Date.now());
+  const visit = await openDomain(tabId, visitTargetOf(frame?.url), frame?.documentId, Date.now());
   if (!visit || visit.currentTitle) return visit;
 
   // A tab already open when the extension was installed has no completion event.
@@ -180,12 +195,26 @@ async function updateDomain(visit, message) {
   return describeVisit(visit, next);
 }
 
-chrome.runtime.onInstalled.addListener(() => enqueue(() => installTime()));
+chrome.runtime.onInstalled.addListener(() => {
+  const now = Date.now();
+  enqueue(async () => {
+    await trackingStart(INSTALL_TIME, now);
+    await trackingStart(X_PROFILE_TRACKING_START, now);
+  });
+});
 
 chrome.webNavigation.onCommitted.addListener(({ tabId, frameId, documentLifecycle, url, documentId }) => {
   if (frameId !== 0 || documentLifecycle !== "active" || tabId < 0) return;
   const now = Date.now();
-  enqueue(() => openDomain(tabId, domainOf(url), documentId, now));
+  enqueue(() => openDomain(tabId, visitTargetOf(url), documentId, now));
+});
+
+chrome.webNavigation.onHistoryStateUpdated.addListener(({ tabId, frameId, documentLifecycle, url, documentId }) => {
+  if (frameId !== 0 || documentLifecycle !== "active" || tabId < 0) return;
+  const target = visitTargetOf(url);
+  if (!target || (!target.startsWith("x.com/") && !X_HOSTS.has(target))) return;
+  const now = Date.now();
+  enqueue(() => openDomain(tabId, target, documentId, now));
 });
 
 chrome.webNavigation.onCompleted.addListener(({ tabId, frameId, documentLifecycle, documentId }) => {

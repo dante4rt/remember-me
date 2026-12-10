@@ -1,6 +1,6 @@
 # Remember Me
 
-Remember Me is a Chrome extension that shows whether you opened a domain before. It records visits automatically. Open the popup to see the previous visit's date and time in your local time zone.
+Remember Me is a Chrome extension that shows whether you opened a domain or X profile before. It records visits automatically. Open the popup to see the previous visit's date and time in your local time zone.
 
 ## Install
 
@@ -19,7 +19,7 @@ Use Chrome 123 or later.
 
 ```mermaid
 flowchart TD
-    A["Open a website"] --> B{"Did you flag this domain?"}
+    A["Open a website or X profile"] --> B{"Did you flag it?"}
     B -->|Yes| C["FLAG"]
     B -->|No| D{"Is there a previous visit?"}
     D -->|Yes| E["SEEN"]
@@ -27,7 +27,7 @@ flowchart TD
 ```
 
 - **SEEN** means the extension found a previous visit. Click the extension to see when.
-- **FLAG** means you marked the domain as reviewed. Click **Flag as reviewed** to add the flag. Click **Remove review flag** to clear it. The popup shows the time you added the flag.
+- **FLAG** means you marked the domain or X profile as reviewed. Click **Flag as reviewed** to add the flag. Click **Remove review flag** to clear it. The popup shows the time you added the flag.
 
 ## Use the popup
 
@@ -40,7 +40,8 @@ flowchart TD
 - `example.com` and `www.example.com` share a record. Other subdomains have separate records.
 - The extension ignores the path, query string, port, and HTTP or HTTPS scheme when it matches a domain.
 - Refreshing or opening another page on the same domain in one tab keeps the current visit. Returning from another domain or opening the domain in a new tab starts a new visit.
-- When the extension first records a domain, it checks for earlier visits that Chrome still has in its history. If it finds none, the popup shows **First recorded visit**.
+- Each X profile has its own visit record, review flag, and private note. For example, `x.com/mutationcode` and `twitter.com/MutationCode` share a profile record, while posts and the home feed count toward the domain record.
+- When the extension first records a domain or X profile, it checks for visits that Chrome still has from before tracking began. If it finds none, the popup shows **First recorded visit**.
 
 ## Data and permissions
 
